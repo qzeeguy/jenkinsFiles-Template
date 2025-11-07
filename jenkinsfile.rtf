@@ -1,0 +1,209 @@
+{\rtf1\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset0 Calibri;}}
+{\colortbl ;\red0\green0\blue255;}
+{\*\generator Riched20 10.0.22000}\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\b\f0\fs22\lang9 FOR ARGOCD\par
+\par
+
+\pard\sa200\sl276\slmult1\tx4500 pipeline \{\par
+  agent \{\par
+    docker \{\par
+      image 'alqoseemi/maven-alpine-docker-agent1:v1'\par
+      args '--user root -v /var/run/docker.sock:/var/run/docker.sock'\par
+    \}\par
+  \}\par
+  stages \{\par
+    stage('Checkout') \{\par
+      steps \{\par
+        sh 'echo passed'\par
+        // git branch: 'main', url: '{{\field{\*\fldinst{HYPERLINK https://github.com/qzeeguy/Jenkins-Zero-To-Hero.git-1 }}{\fldrslt{https://github.com/qzeeguy/Jenkins-Zero-To-Hero.git-1\ul0\cf0}}}}\f0\fs22 '\par
+      \}\par
+    \}\par
+    stage('Build and Test') \{\par
+      steps \{\par
+        sh 'ls -ltr'\par
+        sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn clean package'\par
+      \}\par
+    \}\par
+    stage('Static Code Analysis') \{\par
+      environment \{\par
+        SONAR_URL = "{{\field{\*\fldinst{HYPERLINK http://54.80.99.204:9000 }}{\fldrslt{http://54.80.99.204:9000\ul0\cf0}}}}\f0\fs22 "\par
+      \}\par
+      steps \{\par
+        withCredentials([string(credentialsId: 'sonarqube', variable: 'SONAR_AUTH_TOKEN')]) \{\par
+          sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn sonar:sonar -Dsonar.login=$SONAR_AUTH_TOKEN -Dsonar.host.url=$\{SONAR_URL\}'\par
+        \}\par
+      \}\par
+    \}\par
+    stage('Build and Push Docker Image') \{\par
+      environment \{\par
+        DOCKER_IMAGE = "alqoseemi/ultimate-cicd:$\{BUILD_NUMBER\}"\par
+        REGISTRY_CREDENTIALS = credentials('docker-cred')\par
+      \}\par
+      steps \{\par
+        script \{\par
+          sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && docker build -t $\{DOCKER_IMAGE\} .'\par
+          def dockerImage = docker.image("$\{DOCKER_IMAGE\}")\par
+          docker.withRegistry('https://index.docker.io/v1/', "docker-cred") \{\par
+            dockerImage.push()\par
+          \}\par
+        \}\par
+      \}\par
+    \}\par
+    stage('Update Deployment File') \{\par
+      environment \{\par
+        GIT_REPO_NAME = "Jenkins-Zero-To-Hero-1"\par
+        GIT_USER_NAME = "qzeeguy"\par
+      \}\par
+      steps \{\par
+        withCredentials([string(credentialsId: 'github', variable: 'GITHUB_TOKEN')]) \{\par
+          sh '''\par
+            git config user.email "qzee.rajj@gmail.com"\par
+            git config user.name "qzeeguy"\par
+            BUILD_NUMBER=$\{BUILD_NUMBER\}\par
+            sed -i "s/replaceImageTag/$\{BUILD_NUMBER\}/g" java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml\par
+            git add java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests/deployment.yml\par
+            git commit -m "Update deployment image to version $\{BUILD_NUMBER\}"\par
+            git push {{\field{\*\fldinst{HYPERLINK https://$\{GITHUB_TOKEN\}@github.com/$\{GIT_USER_NAME\}/$\{GIT_REPO_NAME\} }}{\fldrslt{https://$\{GITHUB_TOKEN\}@github.com/$\{GIT_USER_NAME\}/$\{GIT_REPO_NAME\}\ul0\cf0}}}}\f0\fs22  HEAD:main\par
+          '''\par
+        \}\par
+      \}\par
+    \}\par
+  \}\par
+\}\par
+FOR EC2 INSTANCES:\par
+pipeline \{\par
+  agent \{\par
+    docker \{\par
+      image 'alqoseemi/maven-alpine-docker-agent1:v1'\par
+      args '--user root -v /var/run/docker.sock:/var/run/docker.sock'\par
+    \}\par
+  \}\par
+  stages \{\par
+    stage('Checkout') \{\par
+      steps \{\par
+        sh 'echo passed'\par
+        // git branch: 'main', url: '{{\field{\*\fldinst{HYPERLINK https://github.com/qzeeguy/Jenkins-Zero-To-Hero.git-1 }}{\fldrslt{https://github.com/qzeeguy/Jenkins-Zero-To-Hero.git-1\ul0\cf0}}}}\f0\fs22 '\par
+      \}\par
+    \}\par
+    stage('Build and Test') \{\par
+      steps \{\par
+        sh 'ls -ltr'\par
+        sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn clean package'\par
+      \}\par
+    \}\par
+    stage('Static Code Analysis') \{\par
+      environment \{\par
+        SONAR_URL = "{{\field{\*\fldinst{HYPERLINK http://54.80.99.204:9000 }}{\fldrslt{http://54.80.99.204:9000\ul0\cf0}}}}\f0\fs22 "\par
+      \}\par
+      steps \{\par
+        withCredentials([string(credentialsId: 'sonarqube', variable: 'SONAR_AUTH_TOKEN')]) \{\par
+          sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && mvn sonar:sonar -Dsonar.login=$SONAR_AUTH_TOKEN -Dsonar.host.url=$\{SONAR_URL\}'\par
+        \}\par
+      \}\par
+    \}\par
+    stage('Build and Push Docker Image') \{\par
+      environment \{\par
+        DOCKER_IMAGE = "alqoseemi/ultimate-cicd:$\{BUILD_NUMBER\}"\par
+        REGISTRY_CREDENTIALS = credentials('docker-cred')\par
+      \}\par
+      steps \{\par
+        script \{\par
+          sh 'cd java-maven-sonar-argocd-helm-k8s/spring-boot-app && docker build -t $\{DOCKER_IMAGE\} .'\par
+          def dockerImage = docker.image("$\{DOCKER_IMAGE\}")\par
+          docker.withRegistry('https://index.docker.io/v1/', "docker-cred") \{\par
+            dockerImage.push()\par
+          \}\par
+        \}\par
+      \}\par
+    \}\par
+    stage('Deploy to EC2') \{\par
+      steps \{\par
+        withCredentials([sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'KEY')]) \{\par
+          sh '''\par
+            ssh -i $KEY -o StrictHostKeyChecking=no ec2-user@<EC2_PUBLIC_IP> << EOF\par
+              docker pull alqoseemi/ultimate-cicd:$\{BUILD_NUMBER\}\par
+              docker stop my-app || true\par
+              docker rm my-app || true\par
+              docker run -d --name my-app -p 80:8080 alqoseemi/ultimate-cicd:$\{BUILD_NUMBER\}\par
+            EOF\par
+          '''\par
+        \}\par
+      \}\par
+    \}\par
+  \}\par
+\}\par
+\par
+FOR PYTHON APP\par
+\par
+pipeline \{\par
+  agent \{\par
+    docker \{\par
+      image 'python:3.10-slim'\par
+      args '--user root -v /var/run/docker.sock:/var/run/docker.sock'\par
+    \}\par
+  \}\par
+  environment \{\par
+    DOCKER_IMAGE = "yourdockerhub/python-app:$\{BUILD_NUMBER\}"\par
+    EC2_HOST = "ec2-user@<EC2_PUBLIC_IP>"\par
+  \}\par
+  stages \{\par
+    stage('Checkout') \{\par
+      steps \{\par
+        sh 'echo "Checking out code..."'\par
+        // git branch: 'main', url: '{{\field{\*\fldinst{HYPERLINK https://github.com/yourusername/python-app-repo.git }}{\fldrslt{https://github.com/yourusername/python-app-repo.git\ul0\cf0}}}}\f0\fs22 '\par
+      \}\par
+    \}\par
+\par
+    stage('Install Dependencies and Test') \{\par
+      steps \{\par
+        sh '''\par
+          cd path/to/python-app\par
+          pip install -r requirements.txt\par
+          pytest\par
+        '''\par
+      \}\par
+    \}\par
+\par
+    stage('Static Code Analysis') \{\par
+      steps \{\par
+        sh '''\par
+          cd path/to/python-app\par
+          pip install flake8\par
+          flake8 .\par
+        '''\par
+      \}\par
+    \}\par
+\par
+    stage('Build and Push Docker Image') \{\par
+      steps \{\par
+        script \{\par
+          sh '''\par
+            cd path/to/python-app\par
+            docker build -t $\{DOCKER_IMAGE\} .\par
+          '''\par
+          def dockerImage = docker.image("$\{DOCKER_IMAGE\}")\par
+          docker.withRegistry('https://index.docker.io/v1/', "docker-cred") \{\par
+            dockerImage.push()\par
+          \}\par
+        \}\par
+      \}\par
+    \}\par
+\par
+    stage('Deploy to EC2') \{\par
+      steps \{\par
+        withCredentials([sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'KEY')]) \{\par
+          sh '''\par
+            ssh -i $KEY -o StrictHostKeyChecking=no $\{EC2_HOST\} << EOF\par
+              docker pull $\{DOCKER_IMAGE\}\par
+              docker stop python-app || true\par
+              docker rm python-app || true\par
+              docker run -d --name python-app -p 80:8000 $\{DOCKER_IMAGE\}\par
+            EOF\par
+          '''\par
+        \}\par
+      \}\par
+    \}\par
+  \}\par
+\}\par
+}
+ 
